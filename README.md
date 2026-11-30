@@ -1,4 +1,4 @@
-# Foro Web Isar de ADSO
+# Foro Web ADSO
 
 Foro de preguntas y respuestas para los aprendices del Tecnólogo en Análisis y Desarrollo de Software (SENA, Centro Agroindustrial Regional Quindío). Los aprendices publican dudas técnicas clasificadas por temas, otros aprendices las responden y cualquiera puede reportar una publicación inapropiada. El único perfil de usuario es el aprendiz, que se crea al registrarse.
 
@@ -11,11 +11,8 @@ Foro de preguntas y respuestas para los aprendices del Tecnólogo en Análisis y
 
 | Parte | Estado |
 | --- | --- |
-
-
 | Base de datos MySQL (`foro`, siete tablas) | Script esquema.sql agregado al repositorio |
-
-| Frontend React + Vite | Prototipo funcionando con datos de ejemplo (`datos.js`) |
+| Frontend React + Vite | Módulos de autenticación, temas, preguntas con respuestas y reportes, con componentes reutilizables, validaciones y datos de prueba (v0.2) |
 | Backend Node.js + Express + API REST | Pendiente (tareas T-03 a T-13 del backlog) |
 
 ## Requerimientos funcionales
@@ -35,20 +32,23 @@ React 18, Vite 5 y react-router-dom 6 (HashRouter) en el frontend; Node.js con E
 ## Estructura del repositorio
 
 ```
-Foro-Isat/
+Foro_Isat/
 ├── frontend/          # React + Vite, organizado por módulos (sección 2.3 del plan técnico)
 │   ├── src/
 │   │   ├── compartido/
-│   │   │   ├── componentes/   # Cabecera.jsx, TarjetaPregunta.jsx
-│   │   │   └── paginas/       # Gracias.jsx
+│   │   │   ├── componentes/   # CampoTexto, CampoSelect, Boton, MensajeError, Cabecera, TarjetaPregunta, ListaPreguntas, RutaProtegida, Notificacion
+│   │   │   ├── contexto/      # ContextoAutenticacion (sesión), ContextoPreguntas (preguntas, respuestas y reportes)
+│   │   │   ├── paginas/       # Gracias.jsx (aviso y página no encontrada)
+│   │   │   └── utilidades/    # validaciones.js, formatos.js
 │   │   ├── modulos/
-│   │   │   ├── autenticacion/paginas/   # Entrar.jsx, Registro.jsx (RF-01)
-│   │   │   ├── temas/paginas/           # Temas.jsx, Tema.jsx (RF-02)
-│   │   │   ├── preguntas/paginas/       # Preguntas.jsx, Pregunta.jsx, NuevaPregunta.jsx (RF-03, RF-04)
-│   │   │   └── reportes/paginas/        # Reportar.jsx (RF-05)
+│   │   │   ├── autenticacion/paginas/       # Entrar.jsx, Registro.jsx (RF-01)
+│   │   │   ├── temas/paginas/               # Temas.jsx, Tema.jsx (RF-02)
+│   │   │   ├── preguntas/                   # paginas: Preguntas, Pregunta, NuevaPregunta; componentes: SelectorTemas (RF-03)
+│   │   │   ├── respuestas/componentes/      # TarjetaRespuesta.jsx, FormularioRespuesta.jsx (RF-04)
+│   │   │   └── reportes/paginas/            # Reportar.jsx (RF-05)
 │   │   ├── datos/datos.js     # datos de ejemplo (se elimina al conectar la API)
 │   │   ├── App.jsx            # todas las rutas
-│   │   ├── main.jsx           # punto de entrada
+│   │   ├── main.jsx           # punto de entrada y proveedores
 │   │   └── estilos.css
 │   ├── index.html
 │   ├── package.json
@@ -76,8 +76,8 @@ Foro-Isat/
 
 1. Clonar el repositorio y entrar a la carpeta del frontend:
    ```bash
-   git clone hhttps://github.com/SDayanE/Foto_Isat.git
-   cd Foro-Isat/frontend
+   git clone https://github.com/SdayanE/Foro_Isat.git
+   cd Foro_Isat/frontend
    ```
 2. Instalar las dependencias:
    ```bash
@@ -92,6 +92,19 @@ Foro-Isat/
 6. Base de datos (opcional por ahora): crear la base `foro` y ejecutar `database/esquema.sql` en MySQL.
 
 El backend todavía no existe; cuando se cree tendrá su propio `.env` a partir de `.env.example` (el `.env` nunca se sube).
+
+## Cómo probar el frontend
+
+Los datos viven en la memoria de la página: al recargar vuelven a los datos de prueba. Hay 7 preguntas, 6 respuestas y 13 cuentas de ejemplo.
+
+| Quiero probar | Cómo |
+| --- | --- |
+| Entrar | Usuario `laura.dev` con cualquier contraseña (se verificará con el backend) |
+| Registrarse | Un usuario nuevo; `laura.dev` da error de usuario repetido |
+| Preguntar, responder y reportar | Primero hay que entrar; si no, lleva a Entrar |
+| Validaciones | Enviar los formularios vacíos y con datos que no cumplan los límites |
+
+La lista de chequeo con la verificación componente por componente está en `docs/lista-de-chequeo.md`.
 
 ## Estrategia de control de versiones
 
@@ -141,10 +154,12 @@ El backlog tiene 23 tareas priorizadas con MoSCoW y repartidas en cuatro sprints
 | Versión | Contenido previsto |
 | --- | --- |
 | v0.1 | Estructura del repositorio, frontend organizado por módulos y script de la base de datos |
-| v0.2 | API de temas y preguntas conectada al frontend |
+| v0.2 | Frontend en módulos funcionales con componentes reutilizables, validaciones y estado compartido |
+| v0.3 | API de temas y preguntas conectada al frontend |
 
 ## Retroalimentación recibida
 
 | Fecha | Origen | Observación | Cómo se atendió |
 | --- | --- | --- | --- |
 | 26/10/26 | Sesión sincrónica | La estructura del repositorio y la ramificación deben coincidir con el plan técnico | Se adoptó tal cual la estrategia de la sección 5 y la estructura de la sección 2 |
+| 17/11/26 | Sesión sincrónica | Basta con 2 o 3 módulos que interactúen entre sí, con componentes reutilizables y validaciones de formularios en el frontend | Se desarrollaron autenticación, temas, preguntas con respuestas y reportes con componentes compartidos |
