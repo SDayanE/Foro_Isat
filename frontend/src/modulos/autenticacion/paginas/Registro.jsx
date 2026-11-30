@@ -1,43 +1,98 @@
-// Formulario para crear cuenta. Por ahora solo es visual.
+// Formulario para crear cuenta (RF-01). Valida cada campo y revisa usuario y correo repetidos.
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
+import Boton from "../../../compartido/componentes/Boton.jsx";
+import CampoTexto from "../../../compartido/componentes/CampoTexto.jsx";
+import MensajeError from "../../../compartido/componentes/MensajeError.jsx";
+import { useAutenticacion } from "../../../compartido/contexto/ContextoAutenticacion.jsx";
+import { hayErrores, validarClave, validarConfirmacion, validarCorreo, validarUsuario } from "../../../compartido/utilidades/validaciones.js";
 
 export default function Registro() {
   const irA = useNavigate();
-  // Guardamos las dos contrasenas para comprobar que sean iguales
-  const [clave, setClave] = useState("");
-  const [clave2, setClave2] = useState("");
-  const [error, setError] = useState("");
+  const { registrar } = useAutenticacion();
+  // Un solo objeto guarda lo que se escribio en los cuatro campos
+  const [campos, setCampos] = useState({ usuario: "", correo: "", clave: "", clave2: "" });
+  const [errores, setErrores] = useState({});
+  const [errorGeneral, setErrorGeneral] = useState("");
+
+  function cambiar(nombre, valor) {
+    setCampos({ ...campos, [nombre]: valor });
+  }
 
   function enviar(evento) {
     evento.preventDefault();
-    if (clave !== clave2) {
-      setError("Las contrasenas no coinciden.");
+    const nuevosErrores = {
+      usuario: validarUsuario(campos.usuario),
+      correo: validarCorreo(campos.correo),
+      clave: validarClave(campos.clave),
+      clave2: validarConfirmacion(campos.clave, campos.clave2),
+    };
+    setErrores(nuevosErrores);
+    setErrorGeneral("");
+    if (hayErrores(nuevosErrores)) return;
+
+    const nombre = campos.usuario.trim();
+    const resultado = registrar(nombre, campos.correo.trim());
+    if (!resultado.ok) {
+      setErrorGeneral(resultado.error);
       return;
     }
-    irA("/gracias");
+    irA("/", { state: { aviso: "Cuenta creada. Bienvenido, " + nombre + "." } });
   }
 
   return (
     <section className="TarjetaFormulario">
       <div className="EncabezadoVista">
         <h1>Crear cuenta</h1>
-        <p>Tu cuenta tendra el rol de aprendiz.</p>
+        <p>Tu cuenta tendrá el rol de aprendiz.</p>
       </div>
-      <form className="Formulario" onSubmit={enviar}>
-        <label htmlFor="RegistroUsuario">Usuario <small>De 3 a 50 caracteres: letras, numeros, punto, guion o guion bajo.</small></label>
-        <input id="RegistroUsuario" minLength="3" maxLength="50" pattern="[A-Za-z0-9._\-]{3,50}" title="De 3 a 50 caracteres: letras, numeros, punto, guion o guion bajo" autoComplete="username" required />
-        <label htmlFor="RegistroCorreo">Correo electronico</label>
-        <input id="RegistroCorreo" type="email" maxLength="150" autoComplete="email" required />
-        <label htmlFor="RegistroClave">Contrasena <small>Minimo 8 caracteres.</small></label>
-        <input id="RegistroClave" type="password" minLength="8" maxLength="100" autoComplete="new-password" required value={clave} onChange={(e) => setClave(e.target.value)} />
-        <label htmlFor="RegistroClave2">Confirmar contrasena</label>
-        <input id="RegistroClave2" type="password" minLength="8" maxLength="100" autoComplete="new-password" required value={clave2} onChange={(e) => setClave2(e.target.value)} />
-        {error !== "" && <p className="ErrorFormulario" role="alert">{error}</p>}
-        <p className="NotaFormulario">Version visual: este formulario todavia no guarda nada. Eso lo hara el backend mas adelante.</p>
+      <form className="Formulario" onSubmit={enviar} noValidate>
+        <CampoTexto
+          id="RegistroUsuario"
+          etiqueta="Usuario"
+          ayuda="De 3 a 50 caracteres: letras, números, punto, guion o guion bajo."
+          valor={campos.usuario}
+          alCambiar={(valor) => cambiar("usuario", valor)}
+          error={errores.usuario}
+          maxLength={50}
+          autoComplete="username"
+        />
+        <CampoTexto
+          id="RegistroCorreo"
+          etiqueta="Correo electrónico"
+          tipo="email"
+          valor={campos.correo}
+          alCambiar={(valor) => cambiar("correo", valor)}
+          error={errores.correo}
+          maxLength={150}
+          autoComplete="email"
+        />
+        <CampoTexto
+          id="RegistroClave"
+          etiqueta="Contraseña"
+          ayuda="Mínimo 8 caracteres."
+          tipo="password"
+          valor={campos.clave}
+          alCambiar={(valor) => cambiar("clave", valor)}
+          error={errores.clave}
+          maxLength={100}
+          autoComplete="new-password"
+        />
+        <CampoTexto
+          id="RegistroClave2"
+          etiqueta="Confirmar contraseña"
+          tipo="password"
+          valor={campos.clave2}
+          alCambiar={(valor) => cambiar("clave2", valor)}
+          error={errores.clave2}
+          maxLength={100}
+          autoComplete="new-password"
+        />
+        <MensajeError texto={errorGeneral} />
+        <p className="NotaFormulario">Versión de prueba: la cuenta vive solo mientras la página está abierta. La contraseña se guardará con el backend.</p>
         <div className="AccionesFormulario">
-          <Link className="Boton BotonTexto" to="/entrar">Ya tengo cuenta</Link>
-          <button className="Boton BotonPrimario" type="submit">Crear cuenta</button>
+          <Boton variante="texto" a="/entrar">Ya tengo cuenta</Boton>
+          <Boton tipo="submit">Crear cuenta</Boton>
         </div>
       </form>
     </section>
