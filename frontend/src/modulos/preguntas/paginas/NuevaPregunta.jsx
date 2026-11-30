@@ -1,62 +1,82 @@
-// Formulario para hacer una pregunta. Por ahora solo es visual.
+// Formulario para publicar una pregunta (RF-03). Esta pagina exige haber entrado (RutaProtegida).
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
+import Boton from "../../../compartido/componentes/Boton.jsx";
+import CampoTexto from "../../../compartido/componentes/CampoTexto.jsx";
+import { useAutenticacion } from "../../../compartido/contexto/ContextoAutenticacion.jsx";
+import { usePreguntas } from "../../../compartido/contexto/ContextoPreguntas.jsx";
+import { hayErrores, validarCuerpo, validarTemas, validarTitulo } from "../../../compartido/utilidades/validaciones.js";
 import { TEMAS } from "../../../datos/datos.js";
+import SelectorTemas from "../componentes/SelectorTemas.jsx";
 
 export default function NuevaPregunta() {
   const irA = useNavigate();
-  // Lista de los temas marcados. Empieza vacia.
-  const [elegidos, setElegidos] = useState([]);
-  const [error, setError] = useState("");
+  const { usuario } = useAutenticacion();
+  const { agregarPregunta } = usePreguntas();
+  const [titulo, setTitulo] = useState("");
+  const [cuerpo, setCuerpo] = useState("");
+  const [elegidos, setElegidos] = useState([]); // nombres de los temas marcados
+  const [errores, setErrores] = useState({});
 
   // Marca o desmarca un tema (maximo 5)
   function alternarTema(nombre) {
     if (elegidos.includes(nombre)) {
-      setElegidos(elegidos.filter((t) => t !== nombre)); // lo quita
-      setError("");
+      setElegidos(elegidos.filter((t) => t !== nombre));
+      setErrores({ ...errores, temas: "" });
     } else if (elegidos.length >= 5) {
-      setError("Elige maximo 5 temas.");
+      setErrores({ ...errores, temas: "Elige máximo 5 temas." });
     } else {
-      setElegidos([...elegidos, nombre]); // lo agrega
-      setError("");
+      setElegidos([...elegidos, nombre]);
+      setErrores({ ...errores, temas: "" });
     }
   }
 
   function enviar(evento) {
     evento.preventDefault();
-    if (elegidos.length === 0) {
-      setError("Elige al menos un tema.");
-      return;
-    }
-    irA("/gracias");
+    const nuevosErrores = {
+      titulo: validarTitulo(titulo),
+      cuerpo: validarCuerpo(cuerpo),
+      temas: validarTemas(elegidos),
+    };
+    setErrores(nuevosErrores);
+    if (hayErrores(nuevosErrores)) return;
+
+    const nueva = agregarPregunta({ titulo, cuerpo, temas: elegidos, usuario: usuario.usuario });
+    irA("/pregunta/" + nueva.id, { state: { aviso: "Pregunta publicada." } });
   }
 
   return (
     <section className="TarjetaFormulario TarjetaAncha">
       <div className="EncabezadoVista">
         <h1>Nueva pregunta</h1>
-        <p>Explica que intentaste y que resultado obtuviste.</p>
+        <p>Explica qué intentaste y qué resultado obtuviste.</p>
       </div>
-      <form className="Formulario" onSubmit={enviar}>
-        <label htmlFor="CampoTitulo">Titulo</label>
-        <input id="CampoTitulo" minLength="12" maxLength="150" placeholder="Ej. ¿Como relaciono dos tablas en MySQL?" required />
-        <label htmlFor="CampoCuerpo">Descripcion</label>
-        <textarea id="CampoCuerpo" rows="5" minLength="20" maxLength="4000" placeholder="Estoy intentando..., ya probe..., pero ocurre que..." required></textarea>
-        <fieldset className="GrupoTemas">
-          <legend>Temas <small>Elige de 1 a 5.</small></legend>
-          <div className="ListaTemasFormulario">
-            {TEMAS.map((tema) => (
-              <label key={tema.id} className="ChipTema">
-                <input type="checkbox" checked={elegidos.includes(tema.nombre)} onChange={() => alternarTema(tema.nombre)} />
-                <span>{tema.nombre}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        {error !== "" && <p className="ErrorFormulario" role="alert">{error}</p>}
+      <form className="Formulario" onSubmit={enviar} noValidate>
+        <CampoTexto
+          id="CampoTitulo"
+          etiqueta="Título"
+          ayuda="De 12 a 150 caracteres."
+          valor={titulo}
+          alCambiar={setTitulo}
+          error={errores.titulo}
+          maxLength={150}
+          placeholder="Ej. ¿Cómo relaciono dos tablas en MySQL?"
+        />
+        <CampoTexto
+          id="CampoCuerpo"
+          etiqueta="Descripción"
+          ayuda="De 20 a 4000 caracteres."
+          filas={5}
+          valor={cuerpo}
+          alCambiar={setCuerpo}
+          error={errores.cuerpo}
+          maxLength={4000}
+          placeholder="Estoy intentando..., ya probé..., pero ocurre que..."
+        />
+        <SelectorTemas temas={TEMAS} elegidos={elegidos} alAlternar={alternarTema} error={errores.temas} />
         <div className="AccionesFormulario">
-          <Link className="Boton BotonSecundario" to="/">Cancelar</Link>
-          <button className="Boton BotonPrimario" type="submit">Publicar</button>
+          <Boton variante="secundario" a="/">Cancelar</Boton>
+          <Boton tipo="submit">Publicar</Boton>
         </div>
       </form>
     </section>
