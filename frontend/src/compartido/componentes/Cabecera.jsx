@@ -1,15 +1,23 @@
-// Parte de arriba: logo, buscador y botones. Se ve en todas las paginas.
+// Parte de arriba: logo, buscador y botones. Muestra la sesion cuando alguien entro.
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import Boton from "./Boton.jsx";
+import { useAutenticacion } from "../contexto/ContextoAutenticacion.jsx";
 
 export default function Cabecera() {
   // useState guarda lo que la persona escribe en el buscador
   const [texto, setTexto] = useState("");
   const irA = useNavigate(); // sirve para cambiar de pagina desde el codigo
+  const { usuario, salir } = useAutenticacion();
 
   function buscar(evento) {
     evento.preventDefault(); // evita que el formulario recargue la pagina
     irA("/preguntas?q=" + encodeURIComponent(texto.trim()));
+  }
+
+  function cerrarSesion() {
+    salir();
+    irA("/", { state: { aviso: "Saliste de tu cuenta." } });
   }
 
   return (
@@ -37,9 +45,18 @@ export default function Cabecera() {
         </form>
 
         <nav className="AccionesCabecera" aria-label="Cuenta">
-          <Link className="Boton BotonTexto" to="/entrar">Entrar</Link>
-          <Link className="Boton BotonSecundario" to="/registro">Registrarse</Link>
-          <Link className="Boton BotonPrimario" to="/nueva-pregunta">Preguntar</Link>
+          {usuario ? (
+            <>
+              <span className="NombreSesion">{usuario.usuario}</span>
+              <Boton variante="texto" alHacerClic={cerrarSesion}>Salir</Boton>
+            </>
+          ) : (
+            <>
+              <Boton variante="texto" a="/entrar">Entrar</Boton>
+              <Boton variante="secundario" a="/registro">Registrarse</Boton>
+            </>
+          )}
+          <Boton a="/nueva-pregunta">Preguntar</Boton>
         </nav>
       </div>
     </header>
