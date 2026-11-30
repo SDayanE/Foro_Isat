@@ -1,16 +1,15 @@
 // Una pregunta dentro de una lista. Recibe la pregunta como "pregunta".
 import { Link } from "react-router-dom";
-import { idDelTema, plural } from "../../datos/datos.js";
+import { idDelTema } from "../../datos/datos.js";
+import { claseEstado, haceCuanto, plural, textoEstado } from "../utilidades/formatos.js";
 
 export default function TarjetaPregunta({ pregunta }) {
-  const claseEstado = pregunta.estado === "Resuelta" ? "EstadoResuelta" : "EstadoAbierta";
-
   return (
     <article className="TarjetaPregunta">
       <div className="MetaPregunta">
         <span className="NombreUsuario">{pregunta.usuario}</span>
-        <span>{pregunta.hace}</span>
-        <span className={"EstadoPregunta " + claseEstado}>{pregunta.estado}</span>
+        <span>{haceCuanto(pregunta.fecha)}</span>
+        <span className={"EstadoPregunta " + claseEstado(pregunta.estado)}>{textoEstado(pregunta.estado)}</span>
       </div>
       <h2 className="TituloPregunta">
         <Link to={"/pregunta/" + pregunta.id}>{pregunta.titulo}</Link>

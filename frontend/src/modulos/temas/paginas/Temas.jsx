@@ -1,13 +1,16 @@
-// Pagina de inicio: las tarjetas de los temas con su cantidad de preguntas
+// Pagina de inicio (RF-02): las tarjetas de los temas con su cantidad de preguntas
 import { Link } from "react-router-dom";
-import { TEMAS, PREGUNTAS, plural } from "../../../datos/datos.js";
-
-// Cuenta cuantas preguntas tiene un tema
-function contar(nombre) {
-  return PREGUNTAS.filter((p) => p.temas.includes(nombre)).length;
-}
+import { TEMAS } from "../../../datos/datos.js";
+import { usePreguntas } from "../../../compartido/contexto/ContextoPreguntas.jsx";
 
 export default function Temas() {
+  const { preguntas } = usePreguntas();
+
+  // Cuenta cuantas preguntas tiene un tema (cambia cuando alguien publica una pregunta)
+  function contar(nombre) {
+    return preguntas.filter((p) => p.temas.includes(nombre)).length;
+  }
+
   // Los temas con mas preguntas aparecen primero
   const ordenados = [...TEMAS].sort((a, b) => contar(b.nombre) - contar(a.nombre) || a.nombre.localeCompare(b.nombre));
 
